@@ -1,6 +1,7 @@
 // Netlify runs this automatically after every form submission (event name: submission-created).
-// It emails the submission to the company inbox and attaches the uploaded CV.
-// Environment variables (set in Netlify): RESEND_API_KEY (required), MAIL_TO, MAIL_FROM.
+// 1) it saves the submission (and CV) in the owner dashboard inbox, 2) it emails the submission and attaches the CV.
+// Environment variables (set in Netlify): RESEND_API_KEY (required for email), MAIL_TO, MAIL_FROM.
+import { recordFromSubmission, saveRecord } from '../lib/inbox-lib.mjs';
 
 const LABELS = { inquiry: 'Website inquiry', enquiry: 'Website inquiry', candidate: 'Job application', employer: 'Hiring request' };
 const SKIP = new Set(['bot-field', 'form-name', 'ip', 'user_agent', 'referrer']);
@@ -9,7 +10,7 @@ const MAX_BYTES = 15 * 1024 * 1024;
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const one = (s, n) => String(s == null ? '' : s).replace(/[\r\n]+/g, ' ').trim().slice(0, n || 200);
 
-exports.handler = async (event) => {
+export const handler = async (event) => {
   let body;
   try { body = JSON.parse(event.body || '{}'); } catch (e) { return { statusCode: 400, body: 'bad json' }; }
   const payload = body.payload || {};
@@ -18,7 +19,6 @@ exports.handler = async (event) => {
   const title = LABELS[formName] || 'Website form';
 
   const key = process.env.RESEND_API_KEY;
-  if (!key) { console.error('RESEND_API_KEY is not set'); return { statusCode: 500, body: 'not configured' }; }
 
   // Readable rows: prefer Netlify's human labels, fall back to raw field names.
   const rows = [];
@@ -40,6 +40,7 @@ exports.handler = async (event) => {
 
   const attachments = [];
   const notes = [];
+  let stored = null; // first uploaded file, kept for the dashboard
   for (const f of files) {
     try {
       const r = await fetch(f.url);
@@ -47,11 +48,27 @@ exports.handler = async (event) => {
       const buf = Buffer.from(await r.arrayBuffer());
       if (buf.length > MAX_BYTES) throw new Error('file too large to attach');
       attachments.push({ filename: one(f.filename, 120).replace(/[^\w.\- ]/g, '_') || 'resume', content: buf.toString('base64') });
+      if (!stored) stored = { buf, filename: one(f.filename, 120).replace(/[^\w.\- ]/g, '_') || 'resume' };
     } catch (e) {
       console.error('Could not attach file', e.message);
       notes.push('The CV could not be attached automatically. Download it in Netlify: Forms, ' + formName + '. File: ' + (f.filename || '') );
     }
   }
+
+  // Save in the dashboard inbox first (best effort: a storage problem must never stop the email).
+  try {
+    const { connectLambda, getStore } = await import('@netlify/blobs');
+    connectLambda(event);
+    const rec = recordFromSubmission(payload);
+    if (stored) {
+      const fkey = 'resume/' + rec.id;
+      await getStore({ name: 'files', consistency: 'strong' }).set(fkey, stored.buf);
+      rec.resume = { key: fkey, filename: stored.filename, size: stored.buf.length };
+    }
+    await saveRecord(getStore({ name: 'inbox', consistency: 'strong' }), rec);
+  } catch (e) { console.error('Could not save to the dashboard inbox', e && e.message); }
+
+  if (!key) { console.error('RESEND_API_KEY is not set'); return { statusCode: 500, body: 'not configured' }; }
 
   const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#0E1633"><h2 style="margin:0 0 12px">${esc(title)}</h2><table cellpadding="6" style="border-collapse:collapse">` +
     rows.map(([k, v]) => `<tr><td style="vertical-align:top;color:#566;font-weight:bold;border-bottom:1px solid #e5e8ef">${esc(k)}</td><td style="border-bottom:1px solid #e5e8ef;white-space:pre-wrap">${esc(v)}</td></tr>`).join('') +

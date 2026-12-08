@@ -29,6 +29,69 @@
   var yr = document.getElementById('yr');
   if (yr) yr.textContent = new Date().getFullYear();
 
+
+  // ---- Current openings (work-in-uae page): list + fill the application dropdown ----
+  var opBox = document.getElementById('openings-list');
+  var roleSel = document.getElementById('c-role');
+  if (opBox || roleSel) {
+    var GENERAL = 'General application (position not listed)';
+    var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var fmt = function (d) {
+      var p = String(d).split('-'); var m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return p.length === 3 ? parseInt(p[2], 10) + ' ' + m[parseInt(p[1], 10) - 1] + ' ' + p[0] : d;
+    };
+    var valueOf = function (o) { return o.title + ' (' + o.category + ')'; };
+    var render = function (list, sample) {
+      if (roleSel) {
+        var groups = {};
+        list.forEach(function (o) { (groups[o.category] = groups[o.category] || []).push(o); });
+        var html = '<option value="">Select a position...</option>';
+        Object.keys(groups).forEach(function (c) {
+          html += '<optgroup label="' + esc(c) + '">' + groups[c].map(function (o) { return '<option value="' + esc(valueOf(o)) + '">' + esc(o.title) + '</option>'; }).join('') + '</optgroup>';
+        });
+        html += '<option value="' + GENERAL + '">' + GENERAL + '</option>';
+        roleSel.innerHTML = html;
+      }
+      if (!opBox) return;
+      if (!list.length) {
+        opBox.innerHTML = '<p class="op-empty">There are no openings listed right now. Send a general application below and we will contact you when a suitable position opens.</p>';
+        return;
+      }
+      var groups2 = {};
+      list.forEach(function (o) { (groups2[o.category] = groups2[o.category] || []).push(o); });
+      opBox.innerHTML = (sample ? '<p class="op-note">Preview sample only. These are not real openings.</p>' : '') + '<div class="op-groups">' +
+        Object.keys(groups2).map(function (c) {
+          return '<div class="op-group"><h3>' + esc(c) + '</h3><div class="op-grid">' + groups2[c].map(function (o) {
+            return '<article class="op-card"><h4>' + esc(o.title) + '</h4><div class="op-meta">' +
+              (o.location ? '<span>' + esc(o.location) + '</span>' : '') + '<span class="closes">Closes ' + esc(fmt(o.closes)) + '</span></div>' +
+              (o.requirements ? '<p class="op-req">' + esc(o.requirements) + '</p>' : '') +
+              '<a class="btn" href="#apply" data-apply="' + esc(valueOf(o)) + '">Apply for this position</a></article>';
+          }).join('') + '</div></div>';
+        }).join('') + '</div>';
+    };
+    if (opBox) {
+      opBox.addEventListener('click', function (e) {
+        var a = e.target.closest ? e.target.closest('[data-apply]') : null;
+        if (!a || !roleSel) return;
+        roleSel.value = a.getAttribute('data-apply');
+      });
+    }
+    var isLive = /(^|\.)shajons\.com$/.test(location.hostname) || /\.netlify\.app$/.test(location.hostname);
+    if (isLive) {
+      fetch('/.netlify/functions/openings', { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { render(Array.isArray(d.openings) ? d.openings : [], false); })
+        .catch(function () { render([], false); });
+    } else {
+      var inDays = function (n) { var d = new Date(Date.now() + n * 86400000); return d.toISOString().slice(0, 10); };
+      render([
+        { id: 's1', category: 'Engineering & Construction', title: 'Civil Engineer', location: 'Dubai', requirements: '5+ years of experience. UAE experience preferred.', closes: inDays(21) },
+        { id: 's2', category: 'Facility & Maintenance', title: 'Electrician', location: 'Abu Dhabi', requirements: '', closes: inDays(30) },
+        { id: 's3', category: 'Facility & Maintenance', title: 'HVAC / AC Technician', location: 'Dubai', requirements: 'Valid UAE driving license is an advantage.', closes: inDays(30) }
+      ], true);
+    }
+  }
+
   var live = /(^|\.)shajons\.com$/.test(location.hostname) || /\.netlify\.app$/.test(location.hostname);
   var forms = document.querySelectorAll('form.enq');
   Array.prototype.forEach.call(forms, function (form) {
