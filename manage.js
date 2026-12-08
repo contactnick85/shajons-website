@@ -49,7 +49,7 @@
       drafts: { text: {}, meta: {}, sitewide: [], pages: [], removePages: [] }, defs: {}, log: [] };
   }
   var CATS = ['Facility & Maintenance', 'Cleaning & Housekeeping', 'Hospitality & Food Service', 'Security & Driving', 'Retail, Warehouse & Logistics', 'Office & Administration', 'IT & Digital', 'Education', 'Healthcare', 'Management & Executive', 'Engineering & Construction'];
-  var PAGE_LABELS = { 'index.html': 'Home', 'about.html': 'About us', 'services.html': 'All services', 'work-in-uae.html': 'Work in the UAE (careers)', 'contact.html': 'Contact', 'restaurant-pos-tablyvio.html': 'Restaurant POS (Tablyvio)', 'building-maintenance.html': 'Building Maintenance', 'it-outsourcing.html': 'IT Outsourcing', 'cleaning-services.html': 'Cleaning Services', 'education-advisory.html': 'Education & Career Advisory', 'recruitment-services.html': 'Talent Acquisition' };
+  var PAGE_LABELS = { 'index.html': 'Home', 'about.html': 'About us', 'services.html': 'All services', 'work-in-uae.html': 'Work in the UAE (careers)', 'job-openings.html': 'Job Openings', 'contact.html': 'Contact', 'restaurant-pos-tablyvio.html': 'Restaurant POS (Tablyvio)', 'building-maintenance.html': 'Building Maintenance', 'it-outsourcing.html': 'IT Outsourcing', 'cleaning-services.html': 'Cleaning Services', 'education-advisory.html': 'Education & Career Advisory', 'recruitment-services.html': 'Talent Acquisition' };
   function pendingCount(d) { return Object.keys(d.text).reduce(function (n, k) { return n + d.text[k].length; }, 0) + Object.keys(d.meta).length + d.sitewide.length + d.pages.length + d.removePages.length; }
   function oView() {
     var t = isoIn(0);

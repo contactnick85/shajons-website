@@ -87,7 +87,7 @@ export function applySitewide(html, pairs) {
 }
 
 // ---------- new pages ----------
-export const RESERVED = ['index', 'about', 'services', 'contact', 'manage', 'openings-admin', 'sitemap', 'robots', 'work-in-uae',
+export const RESERVED = ['index', 'about', 'services', 'contact', 'manage', 'openings-admin', 'sitemap', 'robots', 'work-in-uae', 'job-openings',
   'restaurant-pos-tablyvio', 'building-maintenance', 'it-outsourcing', 'cleaning-services', 'education-advisory', 'recruitment-services', 'educational-consultancy'];
 export function safeHref(h) {
   const s = String(h || '').trim();
@@ -203,7 +203,7 @@ export function githubClient({ token, repo, branch = 'main', fetchFn = fetch, ba
 }
 
 export const PAGE_LABELS = {
-  'index.html': 'Home', 'about.html': 'About us', 'services.html': 'All services', 'work-in-uae.html': 'Work in the UAE (careers)',
+  'index.html': 'Home', 'about.html': 'About us', 'services.html': 'All services', 'work-in-uae.html': 'Work in the UAE (careers)', 'job-openings.html': 'Job Openings',
   'contact.html': 'Contact', 'restaurant-pos-tablyvio.html': 'Restaurant POS (Tablyvio)', 'building-maintenance.html': 'Building Maintenance',
   'it-outsourcing.html': 'IT Outsourcing', 'cleaning-services.html': 'Cleaning Services', 'education-advisory.html': 'Education & Career Advisory',
   'recruitment-services.html': 'Talent Acquisition',

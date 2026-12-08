@@ -51,6 +51,10 @@
         });
         html += '<option value="' + GENERAL + '">' + GENERAL + '</option>';
         roleSel.innerHTML = html;
+        try {
+          var want = new URLSearchParams(location.search).get('role');
+          if (want) { roleSel.value = want; if (roleSel.value !== want) { var op = document.createElement('option'); op.value = want; op.textContent = want.replace(/ \(.*\)$/, ''); roleSel.insertBefore(op, roleSel.children[1]); roleSel.value = want; } }
+        } catch (e) { /* ignore */ }
       }
       if (!opBox) return;
       if (!list.length) {
@@ -65,7 +69,7 @@
             return '<article class="op-card"><h4>' + esc(o.title) + '</h4><div class="op-meta">' +
               (o.location ? '<span>' + esc(o.location) + '</span>' : '') + '<span class="closes">Closes ' + esc(fmt(o.closes)) + '</span></div>' +
               (o.requirements ? '<p class="op-req">' + esc(o.requirements) + '</p>' : '') +
-              '<a class="btn" href="#apply" data-apply="' + esc(valueOf(o)) + '">Apply for this position</a></article>';
+              '<a class="btn" href="' + (roleSel ? '#apply' : 'work-in-uae.html?role=' + encodeURIComponent(valueOf(o)) + '#apply') + '" data-apply="' + esc(valueOf(o)) + '">Apply for this position</a></article>';
           }).join('') + '</div></div>';
         }).join('') + '</div>';
     };
