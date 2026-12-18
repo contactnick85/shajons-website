@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -23,7 +25,7 @@ android {
         create("release") {
             val ks = rootProject.file("keystore.properties")
             if (ks.exists()) {
-                val p = java.util.Properties().apply { ks.inputStream().use { load(it) } }
+                val p = Properties().apply { ks.inputStream().use { load(it) } }
                 storeFile = rootProject.file(p.getProperty("storeFile"))
                 storePassword = p.getProperty("storePassword")
                 keyAlias = p.getProperty("keyAlias")
